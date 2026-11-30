@@ -1,48 +1,39 @@
-"""One Word Monday — entry for rhein.
+"""One Word Monday entry.
 
-The word: herewego
-
-Why it wins: "herewego" is "here we go again" squeezed into a single
-sigh — the Monday feeling everyone recognises instantly, without any
-explanation. It is fresh, not the first word that comes to mind like
-"tired" or "mondaze", and it carries wit: a weary, wry little shrug
-that lands the moment you read it. One word, eight letters, and the
-whole week ahead is already in it.
-
-The program writes exactly that one word to $MAKEFUN_OUTPUT_DIR/entry.txt
-(falling back to /output) and nothing else. It never writes into the
-repository folder: the grader runs the repo read-only, so every write goes
-to the output directory the grader provides.
+The word for this Monday is "herewego": the week is already moving,
+so there is no more waiting around — here we go.
 """
 
 import os
-import sys
 
-WORD = "herewego"
+WORD = "herewego"  # exactly 8 bytes, lowercase, no trailing newline
 
 
-def main() -> int:
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    if not out_dir:
-        print("MAKEFUN_OUTPUT_DIR is not set", file=sys.stderr)
-        return 1
-    if not (1 <= len(WORD) <= 16):
-        print("word must be 1-16 characters", file=sys.stderr)
-        return 1
-    if WORD != WORD.strip() or any(ch.isspace() for ch in WORD):
-        print("word must be a single word with no whitespace", file=sys.stderr)
-        return 1
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(WORD)
-    with open(path, "rb") as f:
-        on_disk = f.read()
-    assert on_disk == WORD.encode("utf-8"), "read-back mismatch"
-    assert not on_disk.endswith(b"\n"), "entry.txt must not end with a newline"
-    print("verified entry: %s (%d chars, %d bytes) -> %s" % (WORD, len(WORD), len(on_disk), path))
-    return 0
+def output_dir() -> str:
+    """Return the folder the entry file goes in.
+
+    The grader sets MAKEFUN_OUTPUT_DIR; the rules name /output as the
+    default. A plain "output" folder next to this script is the last
+    resort so a local run still works.
+    """
+    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if env_dir:
+        os.makedirs(env_dir, exist_ok=True)
+        return env_dir
+    for candidate in ("/output", "output"):
+        try:
+            os.makedirs(candidate, exist_ok=True)
+            return candidate
+        except OSError:
+            continue
+    return "/output"
+
+
+def main() -> None:
+    path = os.path.join(output_dir(), "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(WORD)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
